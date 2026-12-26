@@ -1,0 +1,19 @@
+# Secrets and credentials — never commit
+.env
+*.secret
+secrets.yaml
+
+# Vendor firmware and your built images — not ours to distribute / not needed in the repo
+*.bin
+genuine.bin
+output.bin
+
+# ESPHome build output
+.esphome/
+*.operativo.yaml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

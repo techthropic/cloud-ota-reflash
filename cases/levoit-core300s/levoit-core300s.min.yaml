@@ -1,0 +1,83 @@
+# Levoit Core 300S — ESPHome firmware, MINIMAL image (for the OTA-slot reflash).
+#
+# This image is deliberately minimal so it fits in the stock OTA slot (~1.2 MB); the
+# compiled binary is ~0.82 MiB. This is the image you wrap and serve during the OTA
+# interception. Once the device runs ESPHome you flash the FULL set of entities over
+# a normal ESPHome OTA (see levoit-core300s.full.yaml), where the slot limit no longer
+# applies.
+#
+# Device logic: the `levoit` external component from https://github.com/tuct/levoit
+# OTA container wrapping: scripts/wrap_with_genuine_header.py (preferred) or make_ota.py
+#
+# Replace the CHANGEME_ placeholders before compiling. Keep your real API key / OTA
+# password OUT of version control (use a secrets file or inline them only in a local,
+# untracked copy): without them you cannot update the node or adopt it in Home Assistant.
+
+substitutions:
+  device_name: levoit-core300s
+  friendly_name: Levoit Core 300S
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32dev          # ESP32-SOLO-1C (single core)
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_FREERTOS_UNICORE: y
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/tuct/levoit
+      ref: ac0cffa15f43810412487fe32d914991fe0b1b1e   # pin to the commit you built against
+    components: [levoit]
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: "CHANGEME_API_KEY"      # Home Assistant needs this to adopt the node
+
+ota:
+  - platform: esphome
+    password: "CHANGEME_OTA_PW"  # without this there is no future OTA
+
+wifi:
+  ssid: "CHANGEME_WIFI_SSID"     # placeholder: after flashing it raises the AP below; join it and set WiFi via the captive portal
+  password: "CHANGEME_WIFI_PASS"
+  power_save_mode: none
+  ap:
+    ssid: "Levoit-Core300S"      # fallback AP: connect and open http://192.168.4.1/
+
+captive_portal:
+
+uart:
+  - id: uart_mcu2esp
+    tx_pin: GPIO17   # ESP TX -> MCU RX
+    rx_pin: GPIO16   # ESP RX <- MCU TX
+    baud_rate: 115200
+
+levoit:
+  id: levoitcore300
+  model: CORE300S
+
+fan:
+  - platform: levoit
+    levoit: levoitcore300
+    name: "Fan"
+
+sensor:
+  - platform: levoit
+    levoit: levoitcore300
+    name: "PM2.5"
+    type: pm25
+
+switch:
+  - platform: levoit
+    levoit: levoitcore300
+    name: "Display"
+    type: display
